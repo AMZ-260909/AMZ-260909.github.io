@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>春宵梦永</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    :root { --toc-width: 236px; }
+    /* jump straight to a chapter, like a PDF outline */
+    html { scroll-behavior: auto; }
+
+    /* ---------- gate ---------- */
+    .book-gate {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      padding: 40px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--text);
+    }
+    .book-gate[hidden] { display: none; }
+    .book-gate h1 { font-size: clamp(2rem, 7vw, 3.4rem); letter-spacing: .3em; margin-bottom: 26px; }
+    .gate-note { color: var(--pink); font-size: .86rem; letter-spacing: .04em; max-width: 30em; line-height: 1.7; margin: 0 0 22px; }
+    .gate-form { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(320px, 100%); }
+    .gate-form[hidden] { display: none; }
+    .gate-form label { width: 100%; }
+    .gate-form label[hidden] { display: none; }
+    .gate-form input[type="password"] {
+      width: 100%;
+      font: inherit;
+      font-size: 15px;
+      color: var(--text);
+      background: rgba(11, 7, 9, .85);
+      border: 1px solid rgba(230, 164, 194, .35);
+      border-radius: 999px;
+      padding: 9px 16px;
+      text-align: center;
+      letter-spacing: .08em;
+    }
+    .gate-form input:focus { outline: 2px solid rgba(230, 164, 194, .55); outline-offset: 2px; }
+    .gate-remember { display: flex; gap: 8px; justify-content: center; align-items: center; font-size: .76rem; color: var(--pink-dim); cursor: pointer; }
+    .gate-remember input { accent-color: #e6a4c2; }
+    .gate-form button {
+      font: inherit;
+      font-size: .8rem;
+      letter-spacing: .2em;
+      color: var(--pink-light);
+      background: rgba(230, 164, 194, .12);
+      border: 1px solid var(--pink);
+      border-radius: 999px;
+      padding: 7px 26px;
+      cursor: pointer;
+    }
+    .gate-form button:disabled { opacity: .5; cursor: wait; }
+    .gate-msg { min-height: 1.4em; margin: 14px 0 0; font-size: .8rem; color: var(--pink); }
+    .gate-msg.bad { color: #ff8fa8; }
+    .book-gate .page-home { margin-top: 40px; }
+
+    /* ---------- chapter list ---------- */
+    .book[hidden] { display: none; }
+    .book-toc {
+      position: fixed;
+      z-index: 3;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: var(--toc-width);
+      overflow-y: auto;
+      padding: 40px 18px 28px 22px;
+      background: rgba(6, 3, 5, .78);
+      border-right: 1px solid rgba(230, 164, 194, .14);
+      display: flex;
+      flex-direction: column;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(230, 164, 194, .25) transparent;
+    }
+    .toc-title {
+      display: block;
+      font-size: 1.05rem;
+      letter-spacing: .32em;
+      text-decoration: none;
+      margin: 0 0 26px;
+      text-align: left;
+    }
+    .toc-list { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+    .toc-list a {
+      display: flex;
+      gap: 12px;
+      align-items: baseline;
+      padding: 6px 10px;
+      border-radius: 8px;
+      color: var(--pink);
+      text-decoration: none;
+      font-size: .92rem;
+      letter-spacing: .08em;
+      border-left: 2px solid transparent;
+      transition: color .2s ease, background .2s ease;
+    }
+    .toc-list a:hover { color: var(--pink-light); background: rgba(230, 164, 194, .07); }
+    .toc-list a.is-current {
+      color: #fff;
+      background: rgba(230, 164, 194, .1);
+      border-left-color: var(--pink);
+      text-shadow: 0 0 6px rgba(255, 166, 201, .55);
+    }
+    .toc-num { min-width: 1.6em; text-align: right; color: var(--pink-dim); font-size: .78rem; font-variant-numeric: tabular-nums; }
+    .toc-list a.is-current .toc-num { color: var(--pink); }
+    .toc-foot { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-top: 26px; padding-top: 16px; border-top: 1px solid rgba(230, 164, 194, .12); }
+    .toc-foot a, .toc-foot button {
+      border: 0;
+      background: transparent;
+      color: var(--pink-dim);
+      font: inherit;
+      font-size: .72rem;
+      letter-spacing: .16em;
+      text-decoration: none;
+      cursor: pointer;
+      padding: 2px 0;
+    }
+    .toc-foot a:hover, .toc-foot button:hover { color: var(--pink-light); }
+
+    .toc-toggle, .toc-backdrop { display: none; }
+
+    /* ---------- text ---------- */
+    .book-main {
+      position: relative;
+      z-index: 1;
+      margin-left: var(--toc-width);
+      padding: 64px 32px 90px;
+    }
+    .book-inner { width: min(var(--reader-width), 100%); margin: 0 auto; }
+    .book-title { font-size: clamp(1.6rem, 4vw, 2.6rem); letter-spacing: .3em; margin-bottom: 8px; }
+    .book-chapter {
+      margin: 3.4em 0 1.6em;
+      font-size: clamp(1.15rem, 3vw, 1.6rem);
+      font-weight: 400;
+      letter-spacing: .2em;
+      text-align: center;
+      color: #fff;
+      text-shadow: 0 0 5px rgba(255, 255, 255, .8), 0 0 18px rgba(255, 190, 220, .35);
+      scroll-margin-top: 28px;
+    }
+    .book-chapter .ch-num { color: var(--pink); margin-right: .2em; }
+    .book-reader p { white-space: pre-wrap; }
+
+    .book-end-nav { margin-top: 48px; display: flex; justify-content: center; gap: 28px; }
+    .book-end-nav a { color: var(--pink); text-decoration: none; font-size: .72rem; letter-spacing: .16em; }
+    .book-end-nav a:hover { color: var(--pink-light); }
+
+    @media (max-width: 899px) {
+      .book-toc {
+        width: min(82vw, 300px);
+        transform: translateX(-100%);
+        transition: transform .25s ease;
+        background: rgba(8, 4, 7, .97);
+        padding-top: 64px;
+      }
+      .book-toc.open { transform: translateX(0); box-shadow: 0 0 40px rgba(0, 0, 0, .7); }
+      .toc-toggle {
+        display: block;
+        position: fixed;
+        z-index: 4;
+        top: 12px;
+        left: 12px;
+        font: inherit;
+        font-size: .72rem;
+        letter-spacing: .18em;
+        color: var(--pink-light);
+        background: rgba(10, 5, 8, .82);
+        border: 1px solid rgba(230, 164, 194, .4);
+        border-radius: 999px;
+        padding: 6px 14px;
+        cursor: pointer;
+        backdrop-filter: blur(3px);
+      }
+      .toc-backdrop { display: block; position: fixed; inset: 0; z-index: 2; background: rgba(0, 0, 0, .5); }
+      .toc-backdrop[hidden] { display: none; }
+      .book-main { margin-left: 0; padding: 70px 16px 80px; }
+      .book-chapter { scroll-margin-top: 56px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .book-toc { transition: none; }
+    }
+  </style>
+</head>
+<body class="book-page">
+  <div class="starfield"></div>
+
+  <section class="book-gate" id="gate">
+    <h1 class="glow-title">春宵梦永</h1>
+    <p class="gate-note">This story contains explicit content and is for adult readers (18+) only.</p>
+    <form class="gate-form" id="gateForm" hidden>
+      <label><input type="password" id="gatePass" placeholder="password" autocomplete="current-password" aria-label="Password"></label>
+      <label class="gate-remember"><input type="checkbox" id="gateRemember" checked> Remember me on this device</label>
+      <button type="submit">enter</button>
+    </form>
+    <p class="gate-msg" id="gateMsg" role="status"></p>
+    <a class="page-home" href="../index.html">home</a>
+  </section>
+
+  <div class="book" id="book" hidden>
+    <button type="button" class="toc-toggle" id="tocToggle" aria-expanded="false" aria-controls="toc">contents</button>
+    <div class="toc-backdrop" id="tocBackdrop" hidden></div>
+
+    <aside class="book-toc" id="toc" aria-label="Contents">
+      <a class="glow-title toc-title" href="#top">春宵梦永</a>
+      <nav class="toc-list" id="tocList"></nav>
+      <div class="toc-foot">
+        <button type="button" data-font-minus aria-label="Smaller text">a−</button>
+        <button type="button" data-font-plus aria-label="Larger text">a+</button>
+        <a href="../index.html">home</a>
+        <button type="button" id="lockBtn" title="Forget the password on this device">lock</button>
+      </div>
+    </aside>
+
+    <main class="book-main">
+      <div class="book-inner">
+        <h1 class="glow-title book-title" id="top">春宵梦永</h1>
+        <article class="reader book-reader" id="reader"></article>
+        <div class="chapter-likes">
+          <button type="button" class="like-button" id="likeBtn" aria-label="Send some love"><span class="like-heart" aria-hidden="true">♥</span></button>
+          <span class="like-status" id="likeStatus" role="status"></span>
+        </div>
+        <nav class="book-end-nav chapter-nav">
+          <a href="#top">top</a>
+          <a href="../index.html">home</a>
+        </nav>
+      </div>
+    </main>
+  </div>
+
+  <script src="crypto.js"></script>
+  <script src="reader.js"></script>
+  <script src="../script.js"></script>
+</body>
+</html>
