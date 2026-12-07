@@ -82,6 +82,42 @@
     return { chapters, leading: leading.join("\n") };
   }
 
+  // Books whose chapter headings are a number and a short name on a line of their own,
+  // e.g. "1 南薰" (also accepts the 第X章 form). Returns the same shape as splitChapters.
+  const NUMBERED_RE = /^(?:第\s*([0-9\uff10-\uff19零〇一二两三四五六七八九十百千]+)\s*章[\s:\uff1a.\u3001\u00b7\u2014-]*|([0-9\uff10-\uff19]{1,3})[\s:\uff1a.\u3001\u00b7\u2014-]+)(.*)$/;
+  // "12 月的雪" style lines are dates or counts, not headings.
+  const NOT_A_NAME = /^[年月日号岁点时分秒个人次天周]/;
+
+  function matchNumberedHeading(line) {
+    const m = NUMBERED_RE.exec(line);
+    if (!m) return null;
+    const number = chapterNumber(m[1] || m[2]);
+    const title = cleanLine(m[3] || "");
+    if (!Number.isFinite(number) || number < 1) return null;
+    if (m[2] && (!title || NOT_A_NAME.test(title))) return null;
+    if (title.length > 12 || PROSE_MARKS.test(title) || /[0-9]/.test(title)) return null;
+    return { number, title };
+  }
+
+  function splitNumberedChapters(pasted) {
+    const lines = normalizeNewlines(pasted).split("\n").map(cleanLine);
+    const chapters = [];
+    const leading = [];
+    let current = null;
+    for (const line of lines) {
+      const heading = line ? matchNumberedHeading(line) : null;
+      if (heading) {
+        current = { number: heading.number, title: heading.title, lines: [] };
+        chapters.push(current);
+      } else if (current) {
+        current.lines.push(line);
+      } else if (line) {
+        leading.push(line);
+      }
+    }
+    return { chapters, leading: leading.join("\n") };
+  }
+
   // ---------- typography (the apostrophe rule) ----------
 
   // 1) every straight apostrophe becomes ’
@@ -371,6 +407,7 @@
     chapterNumber,
     pad3,
     splitChapters,
+    splitNumberedChapters,
     fixTypography,
     toParagraphs,
     parsePage,
